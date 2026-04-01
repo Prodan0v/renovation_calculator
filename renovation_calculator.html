@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ГарантИмоти — Калкулатор за ремонт</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #F7F3ED;
+  --cream2: #EDE8DF;
+  --cream3: #E2DAD0;
+  --ink: #1C1812;
+  --ink2: #4A4035;
+  --ink3: #8C7E6E;
+  --gold: #B8932A;
+  --gold2: #D4AC3A;
+  --gold-light: rgba(184,147,42,0.12);
+  --green: #2D6A4F;
+  --green2: #40916C;
+  --green-light: rgba(45,106,79,0.1);
+  --red: #9B2226;
+  --red-light: rgba(155,34,38,0.1);
+  --border: #D5CBC0;
+  --border2: #C4B8AC;
+  --white: #FFFFFF;
+  --shadow-sm: 0 2px 8px rgba(28,24,18,0.08);
+  --shadow-md: 0 8px 32px rgba(28,24,18,0.12);
+  --shadow-lg: 0 20px 60px rgba(28,24,18,0.15);
+  --r: 12px;
+  --r-sm: 8px;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 15px;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+  height: 64px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--cream);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.2s;
+  user-select: none;
+}
+.logo:hover { opacity: 0.75; }
+.logo em {
+  font-style: italic;
+  color: var(--gold2);
+}
+.logo-back-hint {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.68rem;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-left: 2px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.step-indicator {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  transition: all 0.3s;
+}
+.step-dot.active { background: var(--gold2); width: 20px; border-radius: 3px; }
+.step-dot.done { background: var(--green2); }
+
+/* ── SCREENS ── */
+.screen {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  position: relative;
+  z-index: 1;
+}
+.screen.visible {
+  display: block;
+  opacity: 1;
+}
+
+/* ── HERO / LANDING ── */
+.landing {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  text-align: center;
+}
+
+.landing-eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+.landing h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(3rem, 7vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--ink);
+  margin-bottom: 24px;
+  max-width: 700px;
+}
+.landing h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.landing-sub {
+  font-size: 1.05rem;
+  color: var(--ink3);
+  max-width: 480px;
+  line-height: 1.7;
+  margin-bottom: 52px;
+  font-weight: 300;
+}
+
+/* TYPE CARDS */
+.type-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 680px;
+  width: 100%;
+}
+
+.type-card {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 20px 28px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.type-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--gold-light), transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.type-card:hover { border-color: var(--gold); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.type-card:hover::before { opacity: 1; }
+.type-card.selected { border-color: var(--gold); background: var(--gold-light); box-shadow: 0 0 0 3px rgba(184,147,42,0.15); }
+.type-card.selected::before { opacity: 1; }
+
+.type-card-icon {
+  font-size: 2.4rem;
+  margin-bottom: 14px;
+  display: block;
+  filter: grayscale(0.2);
+}
+.type-card-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.type-card-desc {
+  font-size: 0.78rem;
+  color: var(--ink3);
+  line-height: 1.5;
+  font-weight: 300;
+}
+.type-card-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: white;
+  font-size: 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all 0.2s;
+}
+.type-card.selected .type-card-check { opacity: 1; transform: scale(1); }
+
+.start-btn {
+  margin-top: 44px;
+  padding: 16px 52px;
+  background: var(--ink);
+  color: var(--cream);
+  border: none;
+  border-radius: 100px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+.start-btn.ready {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateY(0);
+}
+.start-btn:hover { background: var(--gold); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+
+/* ── CALCULATOR LAYOUT ── */
+.calc-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 32px;
+  align-items: start;
+}
+
+/* ── SECTIONS ── */
+.section {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.section-header {
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--cream);
+}
+
+.section-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.9rem;
+}
+
+.section-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.section-subtitle {
+  font-size: 0.75rem;
+  color: var(--ink3);
+  margin-top: 2px;
+  font-weight: 300;
+}
+
+.section-body {
+  padding: 22px 24px;
+}
+
+/* ── TOGGLE OPTIONS ── */
+.toggle-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.toggle-group.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+.toggle-opt {
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  background: var(--cream);
+}
+.toggle-opt:hover { border-color: var(--gold); background: var(--white); }
+.toggle-opt.active {
+  border-color: var(--green);
+  background: var(--green-light);
+}
+.toggle-opt-label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.toggle-opt-price {
+  font-size: 0.75rem;
+  color: var(--ink3);
+  font-weight: 300;
+}
+.toggle-opt-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+  font-size: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all 0.2s;
+}
+.toggle-opt.active .toggle-opt-check { opacity: 1; transform: scale(1); }
+
+/* ── ROOMS ── */
+.room-list { display: flex; flex-direction: column; gap: 16px; }
+
+.room-card {
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--white);
+  transition: box-shadow 0.2s;
+}
+.room-card:hover { box-shadow: var(--shadow-sm); }
+
+.room-card-header {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--cream2);
+  border-bottom: 1px solid var(--border);
+}
+
+.room-card-title {
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.room-card-title .room-icon { font-size: 1.1rem; }
+
+.room-area-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  color: var(--ink2);
+}
+.room-area-wrap input {
+  width: 52px;
+  border: none;
+  background: transparent;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-align: right;
+  outline: none;
+}
+.room-area-unit { color: var(--ink3); font-size: 0.75rem; }
+
+.room-price-tag {
+  background: var(--gold-light);
+  color: var(--gold);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 80px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.btn-remove-room {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  transition: all 0.15s;
+}
+.btn-remove-room:hover { background: var(--red-light); color: var(--red); }
+
+.room-card-body { padding: 16px; }
+
+/* SERVICE CHECKBOXES */
+.svc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.svc-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  background: var(--cream);
+  transition: all 0.18s;
+  user-select: none;
+}
+.svc-item:hover { border-color: var(--gold2); background: var(--white); }
+.svc-item.active { border-color: var(--green); background: var(--green-light); }
+.svc-item.special { border-color: var(--gold2); background: rgba(184,147,42,0.06); }
+.svc-item.special.active { background: rgba(184,147,42,0.14); border-color: var(--gold); }
+
+.svc-cb {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 2px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.55rem;
+  flex-shrink: 0;
+  transition: all 0.15s;
+  color: white;
+}
+.svc-item.active .svc-cb { background: var(--green); border-color: var(--green); }
+.svc-item.special.active .svc-cb { background: var(--gold); border-color: var(--gold); }
+
+.svc-icon { font-size: 1rem; flex-shrink: 0; }
+.svc-body { flex: 1; min-width: 0; }
+.svc-name { font-size: 0.8rem; font-weight: 500; color: var(--ink); line-height: 1.2; }
+.svc-price { font-size: 0.7rem; color: var(--ink3); font-weight: 300; }
+
+/* LABOR SELECT */
+.labor-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--cream2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  margin-top: 10px;
+}
+.labor-row label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink2);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.labor-select {
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.82rem;
+  color: var(--ink);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  min-width: 170px;
+}
+.labor-select:focus { border-color: var(--gold); }
+
+/* ADD ROOM */
+.add-room-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 4px;
+}
+.room-type-select {
+  flex: 1;
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  border-radius: var(--r);
+  padding: 11px 14px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.88rem;
+  color: var(--ink);
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.room-type-select:focus { border-color: var(--gold); }
+
+.btn-add-room {
+  padding: 11px 22px;
+  background: var(--ink);
+  color: var(--cream);
+  border: none;
+  border-radius: var(--r);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-add-room:hover { background: var(--gold); }
+
+/* ── SUMMARY PANEL ── */
+.summary-panel {
+  position: sticky;
+  top: 88px;
+}
+
+.summary-card {
+  background: var(--ink);
+  border-radius: 18px;
+  padding: 28px;
+  color: var(--cream);
+  box-shadow: var(--shadow-lg);
+}
+
+.summary-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.9rem;
+  color: rgba(247,243,237,0.3);
+  letter-spacing: 0.05em;
+  margin-bottom: 20px;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+.summary-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 100px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  color: rgba(247,243,237,0.6);
+  margin-bottom: 22px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+.summary-divider {
+  height: 1px;
+  background: rgba(247,243,237,0.1);
+  margin: 18px 0;
+}
+
+.summary-section-title {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(247,243,237,0.4);
+  margin-bottom: 10px;
+  font-weight: 400;
+}
+
+/* Room breakdown lines */
+.s-room-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(247,243,237,0.07);
+  font-size: 0.83rem;
+}
+.s-room-name { color: rgba(247,243,237,0.65); }
+.s-room-val { font-weight: 500; color: rgba(247,243,237,0.9); }
+.s-room-detail { font-size: 0.7rem; color: rgba(247,243,237,0.35); margin-top: 2px; }
+
+/* Cost lines */
+.s-cost-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 0.82rem;
+  color: rgba(247,243,237,0.6);
+}
+.s-cost-line span:last-child { color: rgba(247,243,237,0.85); font-weight: 500; }
+
+/* Total */
+.summary-total-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--gold2);
+  margin-bottom: 6px;
+  font-weight: 400;
+}
+.summary-total-price {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.8rem;
+  font-weight: 700;
+  color: var(--cream);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.summary-total-price .currency {
+  font-size: 1.3rem;
+  color: var(--gold2);
+  font-weight: 400;
+}
+
+.summary-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.s-range-item {
+  background: rgba(255,255,255,0.05);
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+.s-range-label { font-size: 0.65rem; color: rgba(247,243,237,0.35); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; }
+.s-range-val { font-size: 0.9rem; font-weight: 600; color: rgba(247,243,237,0.75); }
+
+/* ACTION BUTTONS */
+.summary-actions { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+
+.btn-primary {
+  padding: 14px;
+  background: var(--gold);
+  color: var(--ink);
+  border: none;
+  border-radius: var(--r);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-primary:hover { background: var(--gold2); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(184,147,42,0.4); }
+
+.btn-ghost {
+  padding: 12px;
+  background: transparent;
+  color: rgba(247,243,237,0.55);
+  border: 1px solid rgba(247,243,237,0.15);
+  border-radius: var(--r);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.05); color: rgba(247,243,237,0.8); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--ink);
+  color: var(--cream);
+  padding: 12px 24px;
+  border-radius: 100px;
+  font-size: 0.85rem;
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s;
+  z-index: 9999;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 32px 20px;
+  color: var(--ink3);
+  border: 1.5px dashed var(--border);
+  border-radius: var(--r);
+  font-size: 0.85rem;
+  font-weight: 300;
+}
+.empty-state .empty-icon { font-size: 2rem; margin-bottom: 10px; display: block; opacity: 0.5; }
+
+/* ── PRINT STYLES ── */
+@media print {
+  header, .add-room-row, .btn-add-room, .btn-remove-room, .summary-actions, .toast { display: none !important; }
+  .calc-wrap { grid-template-columns: 1fr; }
+  .summary-panel { position: static; }
+  .summary-card { background: white; color: black; border: 2px solid black; }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 920px) {
+  .calc-wrap { grid-template-columns: 1fr; }
+  .summary-panel { position: static; }
+  header { padding: 0 20px; }
+  .type-cards { grid-template-columns: 1fr; max-width: 340px; }
+  .landing { padding: 40px 20px; }
+}
+
+@media (max-width: 560px) {
+  .svc-grid { grid-template-columns: 1fr; }
+  .toggle-group { grid-template-columns: 1fr; }
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.room-card { animation: fadeSlideUp 0.3s ease; }
+.section { animation: fadeSlideUp 0.4s ease both; }
+
+  /* ── ROI NAV BUTTON ── */
+  .roi-nav-btn {
+    padding: 8px 16px;
+    background: rgba(184,147,42,0.15);
+    color: var(--gold2);
+    border: 1px solid rgba(184,147,42,0.3);
+    border-radius: 100px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .roi-nav-btn:hover { background: rgba(184,147,42,0.25); border-color: var(--gold2); }
+
+  /* ── ROI SCREEN ── */
+  .roi-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  .roi-hero {
+    text-align: center;
+    padding: 20px 0 44px;
+  }
+  .roi-hero-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .roi-hero h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .roi-hero h2 em { font-style: italic; color: var(--gold); }
+  .roi-hero p {
+    font-size: 0.95rem;
+    color: var(--ink3);
+    font-weight: 300;
+  }
+
+  /* INPUT GRID */
+  .roi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 720px) { .roi-grid { grid-template-columns: 1fr; } }
+
+  .roi-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .roi-card-header {
+    padding: 16px 20px 14px;
+    background: var(--cream);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .roi-card-icon { font-size: 1.2rem; }
+  .roi-card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .roi-card-body { padding: 18px 20px; }
+
+  .field-group { margin-bottom: 14px; }
+  .field-group:last-child { margin-bottom: 0; }
+  .field-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink2);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field-label .hint {
+    font-size: 0.68rem;
+    color: var(--ink3);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 300;
+  }
+  .field-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .field-input-wrap .prefix {
+    position: absolute;
+    left: 12px;
+    font-size: 0.85rem;
+    color: var(--ink3);
+    pointer-events: none;
+    font-weight: 500;
+  }
+  .field-input-wrap .suffix {
+    position: absolute;
+    right: 12px;
+    font-size: 0.78rem;
+    color: var(--ink3);
+    pointer-events: none;
+  }
+  .roi-input {
+    width: 100%;
+    padding: 10px 44px 10px 30px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .roi-input:focus { border-color: var(--gold); background: var(--white); }
+  .roi-input.no-prefix { padding-left: 12px; }
+  .roi-input.no-suffix { padding-right: 12px; }
+
+  .roi-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.88rem;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .roi-select:focus { border-color: var(--gold); background: var(--white); }
+
+  /* SCENARIO TABS */
+  .scenario-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .scenario-tab {
+    padding: 10px 20px;
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    background: var(--white);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink2);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .scenario-tab:hover { border-color: var(--gold); color: var(--ink); }
+  .scenario-tab.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--cream);
+  }
+
+  /* RESULTS */
+  .roi-results {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 720px) { .roi-results { grid-template-columns: 1fr 1fr; } }
+
+  .result-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 18px 16px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s;
+  }
+  .result-card.highlight {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .result-card.positive { border-color: var(--green); background: var(--green-light); }
+  .result-card.negative { border-color: var(--red); background: var(--red-light); }
+
+  .result-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink3);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .result-card.highlight .result-label { color: rgba(247,243,237,0.45); }
+
+  .result-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .result-card.highlight .result-value { color: var(--gold2); }
+  .result-card.positive .result-value { color: var(--green); }
+  .result-card.negative .result-value { color: var(--red); }
+
+  .result-sub {
+    font-size: 0.72rem;
+    color: var(--ink3);
+    font-weight: 300;
+  }
+  .result-card.highlight .result-sub { color: rgba(247,243,237,0.4); }
+
+  /* TIMELINE CHART */
+  .timeline-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+  }
+  .timeline-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chart-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chart-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 80px;
+    gap: 10px;
+    align-items: center;
+  }
+  .chart-row-label { font-size: 0.78rem; color: var(--ink2); font-weight: 500; text-align: right; }
+  .chart-bar-bg {
+    height: 26px;
+    background: var(--cream2);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .chart-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .bar-cost    { background: linear-gradient(90deg, #9B2226, #C44B50); }
+  .bar-revenue { background: linear-gradient(90deg, var(--green), var(--green2)); }
+  .bar-profit  { background: linear-gradient(90deg, var(--gold), var(--gold2)); }
+  .chart-row-val { font-size: 0.8rem; font-weight: 600; color: var(--ink2); }
+
+  /* BREAKEVEN TABLE */
+  .breakeven-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  .breakeven-table th {
+    background: var(--cream2);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink3);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+  .breakeven-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--cream3);
+    color: var(--ink2);
+  }
+  .breakeven-table tr.current-year td {
+    background: rgba(184,147,42,0.08);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .breakeven-table tr.breakeven-row td {
+    background: var(--green-light);
+    color: var(--green);
+    font-weight: 700;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+  .pill-green { background: var(--green-light); color: var(--green); }
+  .pill-red   { background: var(--red-light);   color: var(--red);   }
+  .pill-gold  { background: var(--gold-light);   color: var(--gold);  }
+
+  /* Import from renovation */
+  .import-banner {
+    background: linear-gradient(135deg, rgba(184,147,42,0.1), rgba(45,106,79,0.08));
+    border: 1px solid rgba(184,147,42,0.25);
+    border-radius: var(--r);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .import-banner-text { font-size: 0.85rem; color: var(--ink2); }
+  .import-banner-text strong { color: var(--ink); }
+  .btn-import {
+    padding: 8px 18px;
+    background: var(--ink);
+    color: var(--cream);
+    border: none;
+    border-radius: var(--r-sm);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .btn-import:hover { background: var(--gold); color: var(--ink); }
+
+  .divider-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0 16px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink3);
+    font-weight: 500;
+  }
+  .divider-label::before,
+  .divider-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="goHome()">
+    Гарант<em>Имоти</em>
+    <span class="logo-back-hint" id="backHint" style="display:none">← начало</span>
+  </div>
+  <div class="header-right">
+    <button class="roi-nav-btn" id="roiNavBtn" onclick="goROI()" style="display:none">
+      📈 Инвестиционен анализ
+    </button>
+    <div class="step-indicator" id="stepIndicator">
+      <div class="step-dot" id="sd1"></div>
+      <div class="step-dot" id="sd2"></div>
+      <div class="step-dot" id="sd3"></div>
+    </div>
+    <span id="headerLabel" style="display:none;font-size:0.72rem;color:rgba(255,255,255,0.35);letter-spacing:0.08em;text-transform:uppercase;"></span>
+  </div>
+</header>
+
+<!-- ── SCREEN 1: LANDING ── -->
+<div class="screen visible" id="screenLanding">
+  <div class="landing">
+    <div class="landing-eyebrow">Калкулатор за ремонт · 2026</div>
+    <h1>Изчислете цената на<br><em>вашия ремонт</em></h1>
+    <p class="landing-sub">Изберете тип имот, добавете стаи и услуги — получете точна оферта с разбивка по материали и труд.</p>
+
+    <div class="type-cards" id="typeCards">
+      <div class="type-card" onclick="selectType('apartment', this)">
+        <div class="type-card-check">✓</div>
+        <span class="type-card-icon">🏢</span>
+        <div class="type-card-name">Апартамент</div>
+        <div class="type-card-desc">Жилищен имот в многофамилна сграда</div>
+      </div>
+      <div class="type-card" onclick="selectType('house', this)">
+        <div class="type-card-check">✓</div>
+        <span class="type-card-icon">🏡</span>
+        <div class="type-card-name">Къща</div>
+        <div class="type-card-desc">Самостоятелна жилищна сграда</div>
+      </div>
+      <div class="type-card" onclick="selectType('office', this)">
+        <div class="type-card-check">✓</div>
+        <span class="type-card-icon">🏗️</span>
+        <div class="type-card-name">Офис</div>
+        <div class="type-card-desc">Търговски или административен имот</div>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBtn" onclick="goCalc()">
+      Продължи към калкулатора →
+    </button>
+  </div>
+</div>
+
+<!-- ── SCREEN 2: CALCULATOR ── -->
+<div class="screen" id="screenCalc">
+  <div class="calc-wrap">
+    <div class="left-col">
+
+      <!-- STEP 1: ИЗХВЪРЛЯНЕ -->
+      <div class="section" style="animation-delay:0.05s">
+        <div class="section-header">
+          <div class="section-num">1</div>
+          <div>
+            <div class="section-title">Изхвърляне и почистване</div>
+            <div class="section-subtitle">Извозване на стари мебели и строителни отпадъци</div>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="toggle-group">
+            <div class="toggle-opt" id="clearOpt0" onclick="selectClearance('none', 0)">
+              <div class="toggle-opt-check">✓</div>
+              <div class="toggle-opt-label">Не е необходимо</div>
+              <div class="toggle-opt-price">Имотът е празен</div>
+            </div>
+            <div class="toggle-opt" id="clearOpt1" onclick="selectClearance(400, 1)">
+              <div class="toggle-opt-check">✓</div>
+              <div class="toggle-opt-label">🛋️ Стандартно извозване</div>
+              <div class="toggle-opt-price">400 € фиксирана цена</div>
+            </div>
+            <div class="toggle-opt" id="clearOpt2" onclick="selectClearance(550, 2)">
+              <div class="toggle-opt-check">✓</div>
+              <div class="toggle-opt-label">🚚 Без асансьор</div>
+              <div class="toggle-opt-price">550 € — стълби, по-трудно</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: СТАИ -->
+      <div class="section" style="animation-delay:0.1s">
+        <div class="section-header">
+          <div class="section-num">2</div>
+          <div>
+            <div class="section-title">Стаи и ремонтни дейности</div>
+            <div class="section-subtitle">Добавете стаи и изберете услуги за всяка</div>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="room-list" id="roomList">
+            <div class="empty-state" id="emptyRooms">
+              <span class="empty-icon">🏠</span>
+              Добавете поне една стая за да започнете
+            </div>
+          </div>
+
+          <div class="add-room-row" style="margin-top:16px">
+            <select class="room-type-select" id="newRoomType">
+              <option value="living">🛋️ Хол</option>
+              <option value="kitchen">🍳 Кухня</option>
+              <option value="bedroom">🛏️ Спалня</option>
+              <option value="bathroom">🚿 Баня с тоалетна</option>
+            </select>
+            <button class="btn-add-room" onclick="addRoom()">
+              <span>＋</span> Добави стая
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: МАТЕРИАЛИ -->
+      <div class="section" style="animation-delay:0.15s">
+        <div class="section-header">
+          <div class="section-num">3</div>
+          <div>
+            <div class="section-title">Качество на материалите</div>
+            <div class="section-subtitle">Влияе на цената на материалите за всички стаи</div>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="toggle-group triple">
+            <div class="toggle-opt" id="matOpt0" onclick="selectMaterial('economy', 0)">
+              <div class="toggle-opt-check">✓</div>
+              <div class="toggle-opt-label">🪨 Икономичен</div>
+              <div class="toggle-opt-price">~35 €/м² материали</div>
+            </div>
+            <div class="toggle-opt active" id="matOpt1" onclick="selectMaterial('standard', 1)">
+              <div class="toggle-opt-check">✓</div>
+              <div class="toggle-opt-label">🧱 Стандартен</div>
+              <div class="toggle-opt-price">~65 €/м² материали</div>
+            </div>
+            <div class="toggle-opt" id="matOpt2" onclick="selectMaterial('premium', 2)">
+              <div class="toggle-opt-check">✓</div>
+              <div class="toggle-opt-label">💎 Премиум</div>
+              <div class="toggle-opt-price">~120 €/м² материали</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left-col -->
+
+    <!-- ── SUMMARY PANEL ── -->
+    <div class="summary-panel">
+      <div class="summary-card">
+        <div class="summary-logo">ГарантИмоти · Оферта</div>
+        <div class="summary-type" id="sumTypeChip">🏢 Апартамент</div>
+
+        <div class="summary-section-title">Разбивка по стаи</div>
+        <div id="sumRooms">
+          <div style="font-size:0.78rem;color:rgba(247,243,237,0.25);padding:8px 0;">Добавете стаи...</div>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-section-title">Допълнителни разходи</div>
+        <div id="sumExtras">
+          <div class="s-cost-line"><span>Извозване / почистване</span><span id="sumClearance">—</span></div>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-total-label">Обща прогнозна цена</div>
+        <div class="summary-total-price">
+          <span class="currency">€</span> <span id="sumTotal">0</span>
+        </div>
+
+        <div class="summary-range">
+          <div class="s-range-item">
+            <div class="s-range-label">Минимум</div>
+            <div class="s-range-val" id="sumMin">—</div>
+          </div>
+          <div class="s-range-item">
+            <div class="s-range-label">Максимум</div>
+            <div class="s-range-val" id="sumMax">—</div>
+          </div>
+        </div>
+
+        <div class="summary-actions">
+          <button class="btn-primary" onclick="printOffer()">
+            🖨️ Принтирай / Свали оферта
+          </button>
+          <button class="btn-ghost" onclick="resetCalc()">
+            ↺ Нулирай калкулатора
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ── SCREEN 3: ROI CALCULATOR ── -->
+<div class="screen" id="screenROI">
+  <div class="roi-wrap">
+
+    <div class="roi-hero">
+      <div class="roi-hero-eyebrow">Инвестиционен анализ · ГарантИмоти</div>
+      <h2>Възвращаемост на <em>инвестицията</em></h2>
+      <p>Изчислете ROI при наем, препродажба с или без ремонт</p>
+    </div>
+
+    <!-- IMPORT BANNER -->
+    <div class="import-banner" id="importBanner" style="display:none">
+      <div class="import-banner-text">
+        Изчислена цена за ремонт от калкулатора: <strong id="importAmount">0 €</strong>
+      </div>
+      <button class="btn-import" onclick="importRenovation()">↓ Импортирай в анализа</button>
+    </div>
+
+    <!-- INPUT SECTION -->
+    <div class="roi-grid">
+
+      <!-- LEFT: РАЗХОДИ -->
+      <div class="roi-card">
+        <div class="roi-card-header">
+          <span class="roi-card-icon">💰</span>
+          <div class="roi-card-title">Разходи по придобиване</div>
+        </div>
+        <div class="roi-card-body">
+          <div class="field-group">
+            <div class="field-label">Покупна цена <span class="hint">за имота</span></div>
+            <div class="field-input-wrap">
+              <span class="prefix">€</span>
+              <input class="roi-input" type="number" id="r_buyPrice" value="80000" min="0" oninput="calcROI()">
+              <span class="suffix">EUR</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Нотариални и данъчни разходи <span class="hint">~3–5%</span></div>
+            <div class="field-input-wrap">
+              <span class="prefix">€</span>
+              <input class="roi-input" type="number" id="r_dealCosts" value="3000" min="0" oninput="calcROI()">
+              <span class="suffix">EUR</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Разходи за ремонт <span class="hint">от калкулатора или ръчно</span></div>
+            <div class="field-input-wrap">
+              <span class="prefix">€</span>
+              <input class="roi-input" type="number" id="r_renovCost" value="0" min="0" oninput="calcROI()">
+              <span class="suffix">EUR</span>
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Месечни разходи по поддръжка <span class="hint">такси, данъци/12</span></div>
+            <div class="field-input-wrap">
+              <span class="prefix">€</span>
+              <input class="roi-input" type="number" id="r_monthlyExpenses" value="80" min="0" oninput="calcROI()">
+              <span class="suffix">/мес</span>
+            </div>
+          </div>
+          <div class="divider-label">Ако има ипотека</div>
+          <div class="field-group">
+            <div class="field-label">Месечна вноска по ипотека <span class="hint">0 ако няма</span></div>
+            <div class="field-input-wrap">
+              <span class="prefix">€</span>
+              <input class="roi-input" type="number" id="r_mortgage" value="0" min="0" oninput="calcROI()">
+              <span class="suffix">/мес</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: СЦЕНАРИИ -->
+      <div class="roi-card">
+        <div class="roi-card-header">
+          <span class="roi-card-icon">📈</span>
+          <div class="roi-card-title">Параметри по сценарий</div>
+        </div>
+        <div class="roi-card-body">
+
+          <div class="scenario-tabs" id="scenarioTabs">
+            <div class="scenario-tab active" onclick="setScenario('rent',this)">🏠 Наем</div>
+            <div class="scenario-tab" onclick="setScenario('flip',this)">🔨 Ремонт + продажба</div>
+            <div class="scenario-tab" onclick="setScenario('sell',this)">💼 Продажба без ремонт</div>
+          </div>
+
+          <!-- RENT PARAMS -->
+          <div id="params_rent">
+            <div class="field-group">
+              <div class="field-label">Очакван месечен наем <span class="hint">бруто</span></div>
+              <div class="field-input-wrap">
+                <span class="prefix">€</span>
+                <input class="roi-input" type="number" id="r_rent" value="600" min="0" oninput="calcROI()">
+                <span class="suffix">/мес</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Средна заетост <span class="hint">% от годината</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_occupancy" value="90" min="0" max="100" oninput="calcROI()">
+                <span class="suffix">%</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Период на анализ <span class="hint">години</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_years" value="10" min="1" max="40" oninput="calcROI()">
+                <span class="suffix">год.</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Ръст на наема <span class="hint">% годишно</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_rentGrowth" value="3" min="0" max="20" step="0.5" oninput="calcROI()">
+                <span class="suffix">%/год</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- FLIP PARAMS -->
+          <div id="params_flip" style="display:none">
+            <div class="field-group">
+              <div class="field-label">Целева продажна цена <span class="hint">след ремонта</span></div>
+              <div class="field-input-wrap">
+                <span class="prefix">€</span>
+                <input class="roi-input" type="number" id="r_flipPrice" value="120000" min="0" oninput="calcROI()">
+                <span class="suffix">EUR</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Брокерска комисиона <span class="hint">при продажба</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_flipCommission" value="3" min="0" max="10" step="0.5" oninput="calcROI()">
+                <span class="suffix">%</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Срок за продажба <span class="hint">месеци</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_flipMonths" value="6" min="1" max="60" oninput="calcROI()">
+                <span class="suffix">мес.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SELL PARAMS -->
+          <div id="params_sell" style="display:none">
+            <div class="field-group">
+              <div class="field-label">Очаквана продажна цена <span class="hint">без ремонт</span></div>
+              <div class="field-input-wrap">
+                <span class="prefix">€</span>
+                <input class="roi-input" type="number" id="r_sellPrice" value="95000" min="0" oninput="calcROI()">
+                <span class="suffix">EUR</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Брокерска комисиона <span class="hint">при продажба</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_sellCommission" value="3" min="0" max="10" step="0.5" oninput="calcROI()">
+                <span class="suffix">%</span>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="field-label">Срок на държане <span class="hint">месеци</span></div>
+              <div class="field-input-wrap">
+                <input class="roi-input no-prefix" type="number" id="r_sellMonths" value="3" min="1" max="60" oninput="calcROI()">
+                <span class="suffix">мес.</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /roi-grid -->
+
+    <!-- RESULTS -->
+    <div class="roi-results" id="roiResults"></div>
+
+    <!-- CHART -->
+    <div class="timeline-card" id="roiChart"></div>
+
+    <!-- TABLE -->
+    <div class="roi-card" id="roiTableCard">
+      <div class="roi-card-header">
+        <span class="roi-card-icon">📋</span>
+        <div class="roi-card-title" id="roiTableTitle">Детайлна разбивка</div>
+      </div>
+      <div class="roi-card-body" style="padding:0;overflow-x:auto">
+        <table class="breakeven-table" id="roiTable"></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════
+var TYPES = { apartment: 'Апартамент', house: 'Къща', office: 'Офис' };
+var TYPE_ICONS = { apartment: '🏢', house: '🏡', office: '🏗️' };
+
+var ROOM_META = {
+  living:   { label: 'Хол',             icon: '🛋️' },
+  kitchen:  { label: 'Кухня',           icon: '🍳' },
+  bedroom:  { label: 'Спалня',          icon: '🛏️' },
+  bathroom: { label: 'Баня с тоалетна', icon: '🚿' }
+};
+
+var MATERIAL_RATES = {
+  economy:  35,
+  standard: 65,
+  premium:  120
+};
+
+// Services available per room type
+// price_per_m2: cost of materials for that service per sqm
+var SERVICES_COMMON = [
+  { id: 'flooring',   icon: '🪵', name: 'Подови настилки',    price_per_m2: 22 },
+  { id: 'painting',   icon: '🖌️', name: 'Боядисване',         price_per_m2: 5  },
+  { id: 'plaster',    icon: '🏗️', name: 'Мазилка / Шпакловка', price_per_m2: 8 },
+  { id: 'electrical', icon: '⚡', name: 'Електроинсталация',   price_per_m2: 9  },
+  { id: 'ceiling',    icon: '◻️', name: 'Окачен таван',        price_per_m2: 10 },
+  { id: 'insulation', icon: '🧊', name: 'Топлоизолация',       price_per_m2: 14 },
+  { id: 'demolition', icon: '🔨', name: 'Събаряне / разрушаване', price_per_m2: 5 }
+];
+
+var SERVICES_BATHROOM_EXTRA = [
+  { id: 'tiling',   icon: '🔲', name: 'Фаянс и теракот',       price_per_m2: 32 },
+  { id: 'sanitary', icon: '🚿', name: 'Санитария (ВиК + тела)', price_flat: 1200, special: true }
+];
+
+var SERVICES_KITCHEN_EXTRA = [
+  { id: 'kitchen_furn', icon: '🪑', name: 'Кухненски мебели — монтаж', price_flat: 2800, special: true }
+];
+
+var LABOR_OPTIONS = [
+  { value: 0,    label: 'Без труд (само материали)' },
+  { value: 15,   label: 'Икономичен — 15 €/м²' },
+  { value: 25,   label: 'Стандартен — 25 €/м²' },
+  { value: 35,   label: 'Добър майстор — 35 €/м²' },
+  { value: 50,   label: 'Висок клас — 50 €/м²' },
+  { value: 70,   label: 'Премиум / специалист — 70 €/м²' }
+];
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+var state = {
+  propertyType: null,
+  clearance: 'none',
+  material: 'standard',
+  rooms: [],
+  nextId: 1
+};
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) {
+    s.classList.remove('visible');
+  });
+  var el = document.getElementById(id);
+  el.classList.add('visible');
+  setTimeout(function() { el.style.opacity = 1; }, 10);
+}
+
+function goHome() {
+  showScreen('screenLanding');
+  document.getElementById('backHint').style.display = 'none';
+  document.getElementById('headerLabel').style.display = 'none';
+  updateStepDots(0);
+}
+
+function goCalc() {
+  if (!state.propertyType) { showToast('Изберете тип имот'); return; }
+  showScreen('screenCalc');
+  document.getElementById('backHint').style.display = 'inline';
+  document.getElementById('headerLabel').style.display = 'inline';
+  document.getElementById('headerLabel').textContent = TYPES[state.propertyType];
+  document.getElementById('roiNavBtn').style.display = 'inline-flex';
+  updateStepDots(1);
+  recalc();
+}
+
+function updateStepDots(active) {
+  for (var i = 1; i <= 3; i++) {
+    var dot = document.getElementById('sd' + i);
+    dot.className = 'step-dot';
+    if (i < active + 1) dot.classList.add('done');
+    else if (i === active + 1) dot.classList.add('active');
+  }
+}
+
+function resetCalc() {
+  if (!confirm('Нулиране на калкулатора?')) return;
+  state.clearance = 'none';
+  state.material = 'standard';
+  state.rooms = [];
+  state.nextId = 1;
+  // Reset UI
+  selectClearance('none', 0);
+  selectMaterial('standard', 1);
+  document.getElementById('roomList').innerHTML = '<div class="empty-state" id="emptyRooms"><span class="empty-icon">🏠</span>Добавете поне една стая за да започнете</div>';
+  recalc();
+  showToast('Калкулаторът е нулиран');
+}
+
+// ═══════════════════════════════════════════════
+//  SELECTORS
+// ═══════════════════════════════════════════════
+function selectType(type, el) {
+  state.propertyType = type;
+  document.querySelectorAll('.type-card').forEach(function(c) { c.classList.remove('selected'); });
+  el.classList.add('selected');
+  var btn = document.getElementById('startBtn');
+  btn.classList.add('ready');
+  // Update chip
+  document.getElementById('sumTypeChip').textContent = TYPE_ICONS[type] + ' ' + TYPES[type];
+}
+
+function selectClearance(val, idx) {
+  state.clearance = val;
+  for (var i = 0; i <= 2; i++) {
+    document.getElementById('clearOpt' + i).classList.remove('active');
+  }
+  document.getElementById('clearOpt' + idx).classList.add('active');
+  recalc();
+}
+
+function selectMaterial(mat, idx) {
+  state.material = mat;
+  for (var i = 0; i <= 2; i++) {
+    document.getElementById('matOpt' + i).classList.remove('active');
+  }
+  document.getElementById('matOpt' + idx).classList.add('active');
+  recalc();
+}
+
+// ═══════════════════════════════════════════════
+//  ROOMS
+// ═══════════════════════════════════════════════
+function getRoomServices(type) {
+  var list = SERVICES_COMMON.slice();
+  if (type === 'bathroom') list = list.concat(SERVICES_BATHROOM_EXTRA);
+  if (type === 'kitchen')  list = list.concat(SERVICES_KITCHEN_EXTRA);
+  return list;
+}
+
+function getDefaultActiveServices(type) {
+  var active = new Set(['flooring', 'painting', 'plaster']);
+  if (type === 'bathroom') { active.delete('flooring'); active.add('tiling'); }
+  return active;
+}
+
+function addRoom() {
+  var type = document.getElementById('newRoomType').value;
+  var meta = ROOM_META[type];
+  var id = state.nextId++;
+
+  var room = {
+    id: id,
+    type: type,
+    label: meta.label,
+    icon: meta.icon,
+    area: 15,
+    labor: 25,
+    services: getDefaultActiveServices(type)
+  };
+  state.rooms.push(room);
+
+  var empty = document.getElementById('emptyRooms');
+  if (empty) empty.remove();
+
+  var card = buildRoomCard(room);
+  document.getElementById('roomList').appendChild(card);
+  recalc();
+}
+
+function buildRoomCard(room) {
+  var card = document.createElement('div');
+  card.className = 'room-card';
+  card.id = 'room-' + room.id;
+
+  var services = getRoomServices(room.type);
+  var svcHtml = services.map(function(s) {
+    var active = room.services.has(s.id);
+    var cls = 'svc-item' + (active ? ' active' : '') + (s.special ? ' special' : '');
+    var price = s.price_flat ? s.price_flat + ' € фикс.' : s.price_per_m2 + ' €/м²';
+    return '<div class="' + cls + '" id="svc-' + room.id + '-' + s.id + '" onclick="toggleSvc(' + room.id + ',\'' + s.id + '\')">' +
+      '<div class="svc-cb">' + (active ? '✓' : '') + '</div>' +
+      '<span class="svc-icon">' + s.icon + '</span>' +
+      '<div class="svc-body">' +
+        '<div class="svc-name">' + s.name + '</div>' +
+        '<div class="svc-price">' + price + '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  var laborOpts = LABOR_OPTIONS.map(function(o) {
+    return '<option value="' + o.value + '"' + (o.value === room.labor ? ' selected' : '') + '>' + o.label + '</option>';
+  }).join('');
+
+  card.innerHTML =
+    '<div class="room-card-header">' +
+      '<div class="room-card-title"><span class="room-icon">' + room.icon + '</span>' + room.label + '</div>' +
+      '<div class="room-area-wrap">' +
+        '<input type="number" value="' + room.area + '" min="1" max="999" onchange="updateRoomArea(' + room.id + ',+this.value)">' +
+        '<span class="room-area-unit">м²</span>' +
+      '</div>' +
+      '<div class="room-price-tag" id="rtag-' + room.id + '">—</div>' +
+      '<button class="btn-remove-room" onclick="removeRoom(' + room.id + ')" title="Премахни стая">✕</button>' +
+    '</div>' +
+    '<div class="room-card-body">' +
+      '<div class="svc-grid">' + svcHtml + '</div>' +
+      '<div class="labor-row">' +
+        '<label>🔧 Цена за труд</label>' +
+        '<select class="labor-select" onchange="updateRoomLabor(' + room.id + ',+this.value)">' + laborOpts + '</select>' +
+      '</div>' +
+    '</div>';
+
+  return card;
+}
+
+function removeRoom(id) {
+  state.rooms = state.rooms.filter(function(r) { return r.id !== id; });
+  var el = document.getElementById('room-' + id);
+  if (el) {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-8px)';
+    el.style.transition = 'all 0.25s';
+    setTimeout(function() {
+      el.remove();
+      if (state.rooms.length === 0) {
+        document.getElementById('roomList').innerHTML = '<div class="empty-state" id="emptyRooms"><span class="empty-icon">🏠</span>Добавете поне една стая за да започнете</div>';
+      }
+    }, 250);
+  }
+  recalc();
+}
+
+function updateRoomArea(id, val) {
+  var room = state.rooms.find(function(r) { return r.id === id; });
+  if (room) { room.area = val || 1; recalc(); }
+}
+
+function updateRoomLabor(id, val) {
+  var room = state.rooms.find(function(r) { return r.id === id; });
+  if (room) { room.labor = val; recalc(); }
+}
+
+function toggleSvc(roomId, svcId) {
+  var room = state.rooms.find(function(r) { return r.id === roomId; });
+  if (!room) return;
+  if (room.services.has(svcId)) room.services.delete(svcId);
+  else room.services.add(svcId);
+
+  var el = document.getElementById('svc-' + roomId + '-' + svcId);
+  if (el) {
+    var isActive = room.services.has(svcId);
+    el.className = 'svc-item' + (isActive ? ' active' : '');
+    // preserve special class
+    var allSvcs = getRoomServices(room.type);
+    var s = allSvcs.find(function(x) { return x.id === svcId; });
+    if (s && s.special) el.classList.add('special');
+    var cb = el.querySelector('.svc-cb');
+    if (cb) cb.textContent = isActive ? '✓' : '';
+  }
+  recalc();
+}
+
+// ═══════════════════════════════════════════════
+//  CALC
+// ═══════════════════════════════════════════════
+function calcRoom(room) {
+  var area = +room.area || 0;
+  var matRate = MATERIAL_RATES[state.material];
+  var laborRate = +room.labor || 0;
+
+  var matCost = 0;
+  var laborCost = area * laborRate;
+
+  var allSvcs = getRoomServices(room.type);
+  room.services.forEach(function(svcId) {
+    var s = allSvcs.find(function(x) { return x.id === svcId; });
+    if (!s) return;
+    if (s.price_flat) {
+      matCost += s.price_flat;
+    } else {
+      matCost += area * s.price_per_m2;
+    }
+  });
+
+  // Base material rate (covers general supplies, prep)
+  matCost += area * matRate * 0.3;
+
+  return { mat: matCost, labor: laborCost, total: matCost + laborCost };
+}
+
+function recalc() {
+  var totalMat = 0;
+  var totalLabor = 0;
+  var clearCost = state.clearance === 'none' ? 0 : +state.clearance;
+  var roomsHtml = '';
+
+  state.rooms.forEach(function(room) {
+    var res = calcRoom(room);
+    totalMat += res.mat;
+    totalLabor += res.labor;
+
+    var tag = document.getElementById('rtag-' + room.id);
+    if (tag) tag.textContent = '€ ' + fmt(res.total);
+
+    var activeNames = [];
+    var allSvcs = getRoomServices(room.type);
+    room.services.forEach(function(id) {
+      var s = allSvcs.find(function(x) { return x.id === id; });
+      if (s) activeNames.push(s.name);
+    });
+
+    roomsHtml +=
+      '<div class="s-room-line">' +
+        '<div>' +
+          '<div class="s-room-name">' + room.icon + ' ' + room.label + ' (' + room.area + ' м²)</div>' +
+          (activeNames.length ? '<div class="s-room-detail">' + activeNames.join(', ') + '</div>' : '') +
+        '</div>' +
+        '<div class="s-room-val">' + fmt(res.total) + ' €</div>' +
+      '</div>';
+  });
+
+  var grand = totalMat + totalLabor + clearCost;
+
+  // Safe DOM update helper
+  function setEl(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+  function setHtml(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.innerHTML = val;
+  }
+
+  setHtml('sumRooms', roomsHtml ||
+    '<div style="font-size:0.78rem;color:rgba(247,243,237,0.25);padding:8px 0;">Добавете стаи...</div>');
+
+  setHtml('sumExtras',
+    '<div class="s-cost-line"><span>Извозване / почистване</span><span>' +
+      (clearCost > 0 ? fmt(clearCost) + ' €' : '—') +
+    '</span></div>' +
+    '<div class="s-cost-line"><span>Материали общо</span><span>' + fmt(totalMat) + ' €</span></div>' +
+    '<div class="s-cost-line"><span>Труд общо</span><span>' + fmt(totalLabor) + ' €</span></div>');
+
+  setEl('sumTotal', grand > 0 ? fmt(grand) : '0');
+  setEl('sumMin',   grand > 0 ? fmt(grand * 0.88) + ' €' : '—');
+  setEl('sumMax',   grand > 0 ? fmt(grand * 1.15) + ' €' : '—');
+
+  // Store for use in print
+  state.lastGrand = grand;
+  state.lastMat = totalMat;
+  state.lastLabor = totalLabor;
+}
+
+function fmt(n) {
+  return Math.round(n).toLocaleString('bg-BG');
+}
+
+// ═══════════════════════════════════════════════
+//  PRINT
+// ═══════════════════════════════════════════════
+function printOffer() {
+  var type = TYPES[state.propertyType] || '—';
+  var clearCost = state.clearance === 'none' ? 0 : +state.clearance;
+  var totalMat = 0, totalLabor = 0;
+
+  var roomRows = state.rooms.map(function(room) {
+    var res = calcRoom(room);
+    totalMat += res.mat;
+    totalLabor += res.labor;
+    var allSvcs = getRoomServices(room.type);
+    var svcNames = Array.from(room.services).map(function(id) {
+      var s = allSvcs.find(function(x) { return x.id === id; });
+      return s ? s.name : id;
+    }).join(', ');
+    return '<tr><td>' + room.icon + ' ' + room.label + '</td><td>' + room.area + ' м²</td><td>' +
+      (svcNames || '—') + '</td><td>' + room.labor + ' €/м²</td><td><strong>' +
+      fmt(res.mat) + ' €</strong></td><td><strong>' + fmt(res.labor) + ' €</strong></td>' +
+      '<td><strong>' + fmt(res.total) + ' €</strong></td></tr>';
+  }).join('');
+
+  var grand = totalMat + totalLabor + clearCost;
+  var win = window.open('', '_blank');
+  win.document.write(
+    '<!DOCTYPE html><html lang="bg"><head><meta charset="UTF-8">' +
+    '<title>Оферта — ГарантИмоти</title>' +
+    '<style>' +
+    'body{font-family:Georgia,serif;max-width:800px;margin:40px auto;color:#1C1812;font-size:14px}' +
+    'h1{font-size:2rem;color:#B8932A;margin-bottom:4px}' +
+    '.sub{color:#8C7E6E;font-size:0.85rem;margin-bottom:28px;font-family:sans-serif}' +
+    'table{width:100%;border-collapse:collapse;margin:16px 0;font-family:sans-serif;font-size:13px}' +
+    'th{background:#1C1812;color:#F7F3ED;padding:10px 12px;text-align:left;font-weight:500}' +
+    'td{padding:9px 12px;border-bottom:1px solid #E2DAD0}' +
+    'tr:last-child td{border:none}' +
+    '.total-box{background:#F7F3ED;border:2px solid #B8932A;border-radius:8px;padding:20px 24px;margin-top:24px}' +
+    '.total-num{font-size:2rem;font-weight:bold;color:#B8932A}' +
+    '.range{font-size:0.85rem;color:#8C7E6E;margin-top:4px;font-family:sans-serif}' +
+    '.footer{margin-top:40px;font-size:0.78rem;color:#C4B8AC;font-family:sans-serif;border-top:1px solid #E2DAD0;padding-top:16px}' +
+    '</style></head><body>' +
+    '<h1>ГарантИмоти — Оферта за ремонт</h1>' +
+    '<div class="sub">Тип имот: <strong>' + type + '</strong> · Материали: <strong>' + state.material + '</strong> · Генерирано: ' + new Date().toLocaleDateString('bg-BG') + '</div>' +
+    (clearCost > 0 ? '<p><strong>Извозване / почистване:</strong> ' + fmt(clearCost) + ' €</p>' : '') +
+    '<table><thead><tr><th>Стая</th><th>Площ</th><th>Услуги</th><th>Труд</th><th>Материали</th><th>Труд сума</th><th>Общо</th></tr></thead>' +
+    '<tbody>' + roomRows + '</tbody>' +
+    '<tfoot><tr style="background:#F7F3ED"><td colspan="4"><strong>Общо</strong></td>' +
+    '<td><strong>' + fmt(totalMat) + ' €</strong></td>' +
+    '<td><strong>' + fmt(totalLabor) + ' €</strong></td>' +
+    '<td><strong>' + fmt(totalMat + totalLabor) + ' €</strong></td></tr></tfoot>' +
+    '</table>' +
+    '<div class="total-box">' +
+    '<div>Прогнозна обща цена</div>' +
+    '<div class="total-num">€ ' + fmt(grand) + '</div>' +
+    '<div class="range">Диапазон: ' + fmt(grand * 0.88) + ' € — ' + fmt(grand * 1.15) + ' €</div>' +
+    '</div>' +
+    '<div class="footer">ГарантИмоти · Калкулаторът дава ориентировъчни стойности. Окончателната цена зависи от конкретните условия на обекта.</div>' +
+    '</body></html>'
+  );
+  win.document.close();
+  win.print();
+}
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+// Default clearance selection — just set state, no recalc needed yet
+(function() {
+  var el = document.getElementById('clearOpt0');
+  if (el) el.classList.add('active');
+  state.clearance = 'none';
+})();
+
+// ═══════════════════════════════════════════════
+//  ROI STATE & NAVIGATION
+// ═══════════════════════════════════════════════
+var roiState = {
+  scenario: 'rent'
+};
+
+function goROI() {
+  showScreen('screenROI');
+  document.getElementById('backHint').style.display = 'inline';
+  document.getElementById('headerLabel').style.display = 'inline';
+  document.getElementById('headerLabel').textContent = 'Инвестиционен анализ';
+  updateStepDots(2);
+
+  // Show import banner if renovation has been calculated
+  var grand = state.lastGrand || 0;
+  var banner = document.getElementById('importBanner');
+  if (grand > 0) {
+    banner.style.display = 'flex';
+    document.getElementById('importAmount').textContent = fmt(grand) + ' €';
+  } else {
+    banner.style.display = 'none';
+  }
+  calcROI();
+}
+
+function importRenovation() {
+  var grand = state.lastGrand || 0;
+  document.getElementById('r_renovCost').value = Math.round(grand);
+  showToast('Цената за ремонт е импортирана: ' + fmt(grand) + ' €');
+  calcROI();
+}
+
+function setScenario(sc, el) {
+  roiState.scenario = sc;
+  document.querySelectorAll('.scenario-tab').forEach(function(t) { t.classList.remove('active'); });
+  el.classList.add('active');
+  ['rent','flip','sell'].forEach(function(s) {
+    var p = document.getElementById('params_' + s);
+    if (p) p.style.display = s === sc ? 'block' : 'none';
+  });
+  calcROI();
+}
+
+// ═══════════════════════════════════════════════
+//  ROI CALCULATION
+// ═══════════════════════════════════════════════
+function g(id) { return +(document.getElementById(id).value) || 0; }
+
+function calcROI() {
+  var buyPrice      = g('r_buyPrice');
+  var dealCosts     = g('r_dealCosts');
+  var renovCost     = g('r_renovCost');
+  var monthlyExp    = g('r_monthlyExpenses');
+  var mortgage      = g('r_mortgage');
+  var totalInvested = buyPrice + dealCosts + renovCost;
+
+  var sc = roiState.scenario;
+  var results = [];
+  var chartData = [];
+  var tableHtml = '';
+
+  if (sc === 'rent') {
+    var rent        = g('r_rent');
+    var occupancy   = g('r_occupancy') / 100;
+    var years       = Math.max(1, Math.round(g('r_years')));
+    var rentGrowth  = g('r_rentGrowth') / 100;
+
+    var monthlyNet  = rent * occupancy - monthlyExp - mortgage;
+    var annualNet   = monthlyNet * 12;
+    var grossYield  = rent * 12 / buyPrice * 100;
+    var netYield    = annualNet / totalInvested * 100;
+
+    // Find breakeven year
+    var cumulative = -totalInvested;
+    var breakevenYear = null;
+    var tableRows = [];
+    var currentRent = rent;
+
+    for (var y = 1; y <= Math.max(years, 30); y++) {
+      var yearlyRent = currentRent * occupancy * 12;
+      var yearlyExp  = (monthlyExp + mortgage) * 12;
+      var yearlyNet  = yearlyRent - yearlyExp;
+      cumulative += yearlyNet;
+      if (cumulative >= 0 && breakevenYear === null) breakevenYear = y;
+      if (y <= years) {
+        tableRows.push({
+          year: y,
+          rent: yearlyRent,
+          expenses: yearlyExp,
+          net: yearlyNet,
+          cumulative: cumulative,
+          breakeven: cumulative >= 0 && (cumulative - yearlyNet) < 0
+        });
+      }
+      currentRent *= (1 + rentGrowth);
+      if (breakevenYear && y >= years) break;
+    }
+
+    results = [
+      { label: 'Обща инвестиция',    value: fmt(totalInvested) + ' €',    sub: 'покупка + разходи + ремонт', cls: '' },
+      { label: 'Месечен нетен доход', value: fmt(monthlyNet) + ' €',      sub: 'след разходи и ипотека',     cls: monthlyNet >= 0 ? 'positive' : 'negative' },
+      { label: 'Брутна доходност',    value: grossYield.toFixed(2) + ' %', sub: 'годишен наем / покупна цена', cls: '' },
+      { label: 'Нетна доходност',     value: netYield.toFixed(2) + ' %',   sub: 'нетен доход / обща инвестиция', cls: netYield >= 5 ? 'positive' : '' },
+      { label: 'Изплащане',           value: breakevenYear ? breakevenYear + ' год.' : '> 30 год.', sub: 'при текущи параметри', cls: 'highlight' },
+      { label: 'Доход за ' + years + ' год.', value: fmt(tableRows.reduce(function(s,r){return s+r.net;}, 0)) + ' €', sub: 'нетен кумулативен', cls: '' }
+    ];
+
+    chartData = [
+      { label: 'Обща инвестиция', val: totalInvested, max: totalInvested, cls: 'bar-cost' },
+      { label: 'Приходи ' + years + ' год.', val: tableRows.reduce(function(s,r){return s+r.rent;},0), max: totalInvested * 2, cls: 'bar-revenue' },
+      { label: 'Нетна печалба ' + years + ' год.', val: Math.max(0, tableRows.reduce(function(s,r){return s+r.net;},0) - totalInvested * 0), max: totalInvested, cls: 'bar-profit' }
+    ];
+
+    // Build table
+    tableHtml = '<thead><tr><th>Година</th><th>Приход наем</th><th>Разходи</th><th>Нетно</th><th>Кумулативно</th><th>Статус</th></tr></thead><tbody>';
+    tableRows.forEach(function(r) {
+      var cls = r.breakeven ? 'breakeven-row' : '';
+      var pill = r.cumulative >= 0
+        ? '<span class="pill pill-green">На печалба</span>'
+        : '<span class="pill pill-red">Инвестиция</span>';
+      if (r.breakeven) pill = '<span class="pill pill-green">✓ Изплатено!</span>';
+      tableHtml += '<tr class="' + cls + '"><td>' + r.year + '</td><td>' + fmt(r.rent) + ' €</td><td>−' + fmt(r.expenses) + ' €</td><td>' + (r.net >= 0 ? '+' : '') + fmt(r.net) + ' €</td><td>' + (r.cumulative >= 0 ? '+' : '') + fmt(r.cumulative) + ' €</td><td>' + pill + '</td></tr>';
+    });
+    tableHtml += '</tbody>';
+    document.getElementById('roiTableTitle').textContent = 'Годишна разбивка при отдаване под наем';
+
+  } else if (sc === 'flip') {
+    var flipPrice      = g('r_flipPrice');
+    var flipCommPct    = g('r_flipCommission') / 100;
+    var flipMonths     = g('r_flipMonths');
+    var commission     = flipPrice * flipCommPct;
+    var holdingCosts   = (monthlyExp + mortgage) * flipMonths;
+    var totalCosts     = totalInvested + holdingCosts + commission;
+    var profit         = flipPrice - totalCosts;
+    var roi            = totalInvested > 0 ? profit / totalInvested * 100 : 0;
+    var annualizedRoi  = flipMonths > 0 ? roi / flipMonths * 12 : 0;
+
+    // What price needed to break even
+    var breakEvenPrice = totalCosts;
+    // What price for 15% ROI
+    var target15       = totalCosts + totalInvested * 0.15;
+
+    results = [
+      { label: 'Обща инвестиция',      value: fmt(totalCosts) + ' €',     sub: 'вкл. поддръжка и комисиона', cls: '' },
+      { label: 'Очаквана печалба',      value: (profit >= 0 ? '+' : '') + fmt(profit) + ' €', sub: 'при продажна цена ' + fmt(flipPrice) + ' €', cls: profit >= 0 ? 'positive' : 'negative' },
+      { label: 'ROI',                   value: roi.toFixed(1) + ' %',      sub: 'за ' + flipMonths + ' месеца', cls: roi >= 0 ? 'positive' : 'negative' },
+      { label: 'Годишен ROI',           value: annualizedRoi.toFixed(1) + ' %', sub: 'анюализиран', cls: 'highlight' },
+      { label: 'Прагова цена',          value: fmt(breakEvenPrice) + ' €', sub: 'минимум за нулева печалба', cls: '' },
+      { label: 'Цена за 15% ROI',       value: fmt(target15) + ' €',       sub: 'препоръчителна цел', cls: '' }
+    ];
+
+    chartData = [
+      { label: 'Покупна цена',   val: buyPrice,    max: flipPrice, cls: 'bar-cost' },
+      { label: 'Разходи общо',   val: totalCosts,  max: flipPrice, cls: 'bar-cost' },
+      { label: 'Продажна цена',  val: flipPrice,   max: flipPrice, cls: 'bar-revenue' },
+      { label: 'Печалба',        val: Math.max(0, profit), max: flipPrice, cls: 'bar-profit' }
+    ];
+
+    // Scenarios table: different sale prices
+    tableHtml = '<thead><tr><th>Продажна цена</th><th>Комисиона</th><th>Нетно</th><th>Печалба</th><th>ROI</th><th>Оценка</th></tr></thead><tbody>';
+    var priceSteps = [-20, -10, -5, 0, 5, 10, 15, 20, 30];
+    priceSteps.forEach(function(pct) {
+      var sp = Math.round(flipPrice * (1 + pct / 100));
+      var comm = sp * flipCommPct;
+      var net = sp - comm;
+      var pr = net - (totalInvested + holdingCosts);
+      var r = totalInvested > 0 ? pr / totalInvested * 100 : 0;
+      var cls = pct === 0 ? 'current-year' : '';
+      var pill = pr >= 0 ? '<span class="pill pill-green">Печалба</span>' : '<span class="pill pill-red">Загуба</span>';
+      if (r >= 15) pill = '<span class="pill pill-gold">Отлично</span>';
+      tableHtml += '<tr class="' + cls + '"><td>' + fmt(sp) + ' €' + (pct === 0 ? ' ★' : '') + '</td><td>−' + fmt(comm) + ' €</td><td>' + fmt(net) + ' €</td><td>' + (pr >= 0 ? '+' : '') + fmt(pr) + ' €</td><td>' + r.toFixed(1) + '%</td><td>' + pill + '</td></tr>';
+    });
+    tableHtml += '</tbody>';
+    document.getElementById('roiTableTitle').textContent = 'Сценарии при различни продажни цени (ремонт + продажба)';
+
+  } else { // sell
+    var sellPrice     = g('r_sellPrice');
+    var sellCommPct   = g('r_sellCommission') / 100;
+    var sellMonths    = g('r_sellMonths');
+    var sellComm      = sellPrice * sellCommPct;
+    var holdCosts     = (monthlyExp + mortgage) * sellMonths;
+    var totalOut      = buyPrice + dealCosts + holdCosts + sellComm;
+    var profit2       = sellPrice - totalOut;
+    var roi2          = buyPrice > 0 ? profit2 / (buyPrice + dealCosts) * 100 : 0;
+    var minSellPrice  = totalOut;
+    var target20      = totalOut + (buyPrice + dealCosts) * 0.2;
+
+    results = [
+      { label: 'Разходи по придобиване', value: fmt(buyPrice + dealCosts) + ' €', sub: 'покупка + нотариални', cls: '' },
+      { label: 'Разходи при продажба',   value: fmt(holdCosts + sellComm) + ' €',  sub: 'поддръжка + комисиона', cls: '' },
+      { label: 'Очаквана печалба',        value: (profit2 >= 0 ? '+' : '') + fmt(profit2) + ' €', sub: 'при цена ' + fmt(sellPrice) + ' €', cls: profit2 >= 0 ? 'positive' : 'negative' },
+      { label: 'ROI',                     value: roi2.toFixed(1) + ' %',     sub: 'за ' + sellMonths + ' месеца', cls: roi2 >= 0 ? 'positive' : 'negative', },
+      { label: 'Прагова цена',            value: fmt(minSellPrice) + ' €',   sub: 'минимум за 0 печалба', cls: 'highlight' },
+      { label: 'Цел за 20% ROI',          value: fmt(target20) + ' €',       sub: 'препоръчителна цел', cls: '' }
+    ];
+
+    chartData = [
+      { label: 'Покупна цена',   val: buyPrice,    max: sellPrice, cls: 'bar-cost' },
+      { label: 'Всички разходи', val: totalOut,    max: sellPrice, cls: 'bar-cost' },
+      { label: 'Продажна цена',  val: sellPrice,   max: sellPrice, cls: 'bar-revenue' },
+      { label: 'Печалба',        val: Math.max(0, profit2), max: sellPrice, cls: 'bar-profit' }
+    ];
+
+    // Scenarios table
+    tableHtml = '<thead><tr><th>Продажна цена</th><th>Разходи</th><th>Нетно</th><th>Печалба</th><th>ROI</th><th>Оценка</th></tr></thead><tbody>';
+    var steps2 = [-20, -15, -10, -5, 0, 5, 10, 15, 20, 30];
+    steps2.forEach(function(pct) {
+      var sp = Math.round(sellPrice * (1 + pct / 100));
+      var comm = sp * sellCommPct;
+      var allCosts = buyPrice + dealCosts + holdCosts + comm;
+      var pr = sp - allCosts;
+      var r = (buyPrice + dealCosts) > 0 ? pr / (buyPrice + dealCosts) * 100 : 0;
+      var cls = pct === 0 ? 'current-year' : '';
+      var pill = pr >= 0 ? '<span class="pill pill-green">Печалба</span>' : '<span class="pill pill-red">Загуба</span>';
+      if (r >= 20) pill = '<span class="pill pill-gold">Отлично</span>';
+      tableHtml += '<tr class="' + cls + '"><td>' + fmt(sp) + ' €' + (pct === 0 ? ' ★' : '') + '</td><td>−' + fmt(allCosts) + ' €</td><td>' + fmt(sp - comm) + ' €</td><td>' + (pr >= 0 ? '+' : '') + fmt(pr) + ' €</td><td>' + r.toFixed(1) + '%</td><td>' + pill + '</td></tr>';
+    });
+    tableHtml += '</tbody>';
+    document.getElementById('roiTableTitle').textContent = 'Сценарии при различни продажни цени (без ремонт)';
+  }
+
+  // Render results
+  var resHtml = results.map(function(r) {
+    return '<div class="result-card ' + r.cls + '"><div class="result-label">' + r.label + '</div><div class="result-value">' + r.value + '</div><div class="result-sub">' + r.sub + '</div></div>';
+  }).join('');
+  document.getElementById('roiResults').innerHTML = resHtml;
+
+  // Render chart
+  var maxVal = Math.max.apply(null, chartData.map(function(d) { return d.max || d.val; }));
+  var chartHtml = '<div class="timeline-title">📊 ' +
+    (sc === 'rent' ? 'Приходи vs Разходи' : 'Структура на сделката') +
+    '</div><div class="chart-bar-wrap">';
+  chartData.forEach(function(d) {
+    var pct = maxVal > 0 ? Math.min(100, d.val / maxVal * 100) : 0;
+    chartHtml += '<div class="chart-row">' +
+      '<div class="chart-row-label">' + d.label + '</div>' +
+      '<div class="chart-bar-bg"><div class="chart-bar-fill ' + d.cls + '" style="width:' + pct.toFixed(1) + '%">' +
+        (pct > 20 ? fmt(d.val) + ' €' : '') +
+      '</div></div>' +
+      '<div class="chart-row-val">' + fmt(d.val) + ' €</div>' +
+    '</div>';
+  });
+  chartHtml += '</div>';
+  document.getElementById('roiChart').innerHTML = chartHtml;
+
+  // Render table
+  document.getElementById('roiTable').innerHTML = tableHtml;
+}
+
+</script>
+</body>
+</html>
